@@ -12,7 +12,9 @@ export const LEGAL_INFO = {
   grievanceOfficer: "Rambharat, Director",
   grievanceEmail: "parenthoodartbank@gmail.com",
   grievancePhone: "+91 62833 83967",
-  lastUpdated: "11 December 2026"
+  lastUpdated: "11 December 2026",
+  termsUpdated: "12 December 2026",
+  cookiesUpdated: "12 December 2026"
 };
 
 export const isBlank = value => /^\[.*\]$/.test(String(value || "").trim());

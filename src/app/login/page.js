@@ -82,8 +82,14 @@ export default function LoginPage() {
             <button className="btn btn-primary login-submit" disabled={busy}>
               {busy ? "Signing in..." : <><span>Sign in</span><Icon name="arrow-right" /></>}
             </button>
+            <p className="login-consent">Authorised users only. By signing in, you agree to our <Link href="/terms">Terms &amp; Conditions</Link> and acknowledge our <Link href="/privacy-policy">Privacy Policy</Link> and <Link href="/cookie-notice">Cookie Notice</Link>. Portal access and activity are logged for security and statutory compliance.</p>
           </form>
-          <div className="login-card-footer"><span>Authorized access only</span><span aria-hidden="true">·</span><Link href="/privacy-policy">Privacy Policy</Link></div>
+          <div className="login-card-footer"><Link href="/terms">Terms &amp; Conditions</Link><span aria-hidden="true">·</span><Link href="/privacy-policy">Privacy Policy</Link><span aria-hidden="true">·</span><Link href="/cookie-notice">Cookie Notice</Link></div>
+          <details className="login-disclaimer" onToggle={event => { if (event.currentTarget.open) event.currentTarget.scrollIntoView({ block: "nearest", behavior: "smooth" }); }}>
+            <summary>Disclaimer</summary>
+            <p>This private portal is restricted strictly to authorised personnel of Parenthood ART Bank and empaneled hospitals or ART clinics. Unauthorised access, credential sharing, or misuse of donor or recipient records is prohibited and subject to legal action. All sign-ins, IP addresses, and portal actions are logged in accordance with the Assisted Reproductive Technology (Regulation) Act, 2021 and applicable Indian law.</p>
+          </details>
+          <p className="login-copyright">© {new Date().getFullYear()} Parenthood ART Bank. All rights reserved.</p>
         </div>
       </section>
     </main>

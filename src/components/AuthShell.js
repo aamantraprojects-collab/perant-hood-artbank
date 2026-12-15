@@ -21,7 +21,7 @@ export function AuthShell({ kicker, title, intro, children }) {
           <p className="login-intro">{intro}</p>
           {children}
           <div className="login-card-footer">
-            <Link href="/login">Back to sign in</Link><span aria-hidden="true">·</span><Link href="/privacy-policy">Privacy Policy</Link>
+            <Link href="/login">Back to sign in</Link><span aria-hidden="true">·</span><Link href="/terms">Terms</Link><span aria-hidden="true">·</span><Link href="/privacy-policy">Privacy Policy</Link><span aria-hidden="true">·</span><Link href="/cookie-notice">Cookies</Link>
           </div>
         </div>
       </section>

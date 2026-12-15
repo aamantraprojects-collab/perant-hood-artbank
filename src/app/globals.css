@@ -1337,3 +1337,14 @@ body{background:#f8fafc}
 .account-copy{min-width:0;max-width:min(380px,40vw)}
 .account-copy strong{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media(max-width:600px){.account-copy{max-width:34vw}.brand-copy strong{font-size:17px}}
+
+/* Sign-in page legal notice, disclaimer and copyright. */
+.login-consent{margin:12px 0 0;color:#6f7f88;font-size:11px;line-height:1.5;text-align:center}
+.login-consent a,.login-disclaimer a{color:#31556c;font-weight:600}
+.login-disclaimer{margin-top:10px;color:#7a8790;font-size:11px;line-height:1.5;text-align:center}
+.login-disclaimer summary{cursor:pointer;font-weight:650;letter-spacing:.06em;text-transform:uppercase;font-size:9px;color:#8a98a5}
+.login-disclaimer p{margin:6px 0 0;text-align:left}
+.login-copyright{margin:8px 0 0;color:#9aa6ae;font-size:10px;text-align:center}
+/* The sign-in screen is fixed to the window, so a card taller than the screen (disclaimer open) scrolls inside itself. */
+.login-card{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.legal-footer span{white-space:nowrap}

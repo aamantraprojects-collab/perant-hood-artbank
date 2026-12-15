@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LegalPage } from "@/components/LegalPage";
 import { LEGAL_INFO, isBlank } from "@/lib/legalInfo";
 
 export const metadata = {
@@ -31,24 +32,7 @@ const SECTIONS = [
 export default function PrivacyPolicyPage() {
   const info = LEGAL_INFO;
   return (
-    <main className="legal-page">
-      <header className="legal-header">
-        <Link href="/login" className="legal-brand">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/images/parenthood-art-bank-logo1.png" alt="" />
-          <span>Parenthood <b>ART Bank</b></span>
-        </Link>
-        <Link href="/login" className="btn btn-sm btn-outline-primary">Sign in</Link>
-      </header>
-
-      <article className="legal-card">
-        <p className="legal-kicker">Legal</p>
-        <h1>Privacy Policy</h1>
-        <p className="legal-updated">Last updated: {info.lastUpdated}</p>
-
-        <nav className="legal-toc" aria-label="Contents">
-          <ol>{SECTIONS.map(([id, label]) => <li key={id}><a href={`#${id}`}>{label}</a></li>)}</ol>
-        </nav>
+    <LegalPage title="Privacy Policy" updated={info.lastUpdated} sections={SECTIONS}>
 
         <section id="who">
           <h2>1. Who we are</h2>
@@ -154,7 +138,7 @@ export default function PrivacyPolicyPage() {
           <p>
             The portal uses no advertising or analytics cookies, and no tracking. Your browser stores a sign-in token
             only for the current browser session, and remembers basic account details (name and role) so pages can load.
-            Signing out removes them. Page styles and icons are loaded from the jsDelivr content network, which sees
+            Signing out removes them (see our <Link href="/cookie-notice">Cookie Notice</Link>). Page styles and icons are loaded from the jsDelivr content network, which sees
             your network address when it serves them.
           </p>
         </section>
@@ -193,9 +177,6 @@ export default function PrivacyPolicyPage() {
             We may update this policy when the law or the portal changes. The date at the top shows the latest version.
           </p>
         </section>
-      </article>
-
-      <footer className="legal-footer">© {new Date().getFullYear()} Parenthood ART Bank · <Link href="/login">Sign in</Link></footer>
-    </main>
+    </LegalPage>
   );
 }
