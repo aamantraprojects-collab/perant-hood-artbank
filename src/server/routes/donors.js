@@ -493,7 +493,7 @@ router.patch("/:donorId/screening", requireAuth, allowRoles("SUPER_ADMIN", "ART_
     const donor = await Donor.findOneAndUpdate(
       { donorId: req.params.donorId },
       { $set: { screening: { ...screening, ...(testedOn ? { testedOn } : {}), updatedBy: req.user.username, updatedAt: new Date() } } },
-      { new: true }
+      { returnDocument: "after" }
     ).select("-aadhaarHash").lean();
     if (!donor) return res.status(404).json({ success: false, message: "Donor not found", errorCode: "DONOR_NOT_FOUND" });
     await recordDonorAudit(req, "DONOR_SCREENING_UPDATED", donor.donorId, "Donor screening results recorded");
@@ -513,7 +513,7 @@ router.patch("/:donorId/status", requireAuth, allowRoles("SUPER_ADMIN", "ART_BAN
     }
     const previous = await Donor.findOne({ donorId: req.params.donorId }).select("status").lean();
     if (!previous) return res.status(404).json({ success: false, message: "Donor not found", errorCode: "DONOR_NOT_FOUND" });
-    const donor = await Donor.findOneAndUpdate({ donorId: req.params.donorId }, { $set: { status } }, { new: true }).select("-aadhaarHash").lean();
+    const donor = await Donor.findOneAndUpdate({ donorId: req.params.donorId }, { $set: { status } }, { returnDocument: "after" }).select("-aadhaarHash").lean();
     await recordDonorAudit(req, "DONOR_STATUS_CHANGED", donor.donorId, "Donor status changed", { previousStatus: previous.status || "Active", status });
     return res.json({ success: true, message: "Donor status updated", data: donor });
   } catch (error) {

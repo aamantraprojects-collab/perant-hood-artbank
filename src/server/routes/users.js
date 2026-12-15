@@ -25,7 +25,7 @@ async function lockNamedScopeRegistry(session) {
   const locked = await User.findOneAndUpdate(
     { role: "SUPER_ADMIN", active: true },
     { $inc: { scopeRegistryVersion: 1 } },
-    { new: true, session, sort: { _id: 1 } }
+    { returnDocument: "after", session, sort: { _id: 1 } }
   );
   if (!locked) {
     const error = new Error("No active Super Admin is available to serialize hospital scope assignment");
@@ -581,7 +581,7 @@ router.post(
 router.post("/:id/unlock", requireAuth, allowRoles("SUPER_ADMIN"), async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json({ success: false, message: "User not found", errorCode: "USER_NOT_FOUND" });
-    const user = await User.findByIdAndUpdate(req.params.id, { $set: { failedLoginAttempts: 0 }, $unset: { lockedUntil: 1 } }, { new: true }).select("username").lean();
+    const user = await User.findByIdAndUpdate(req.params.id, { $set: { failedLoginAttempts: 0 }, $unset: { lockedUntil: 1 } }, { returnDocument: "after" }).select("username").lean();
     if (!user) return res.status(404).json({ success: false, message: "User not found", errorCode: "USER_NOT_FOUND" });
     await AuditLog.create({ userId: String(req.user.id), role: req.user.role, action: "ACCOUNT_UNLOCKED", entity: "USER", entityId: String(user._id), summary: "Account unlocked by Super Admin", ip: req.ip });
     return res.json({ success: true, message: `${user.username} can sign in again` });

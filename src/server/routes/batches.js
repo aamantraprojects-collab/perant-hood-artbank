@@ -223,7 +223,7 @@ async function releaseOneBatch(req, batchId, releaseReason, releaseAt, session, 
   const released = await Batch.findOneAndUpdate(
     { _id: current._id, releaseStatus: "QUARANTINED" },
     { $set: { releaseStatus: "RELEASED", approvedBy: req.user.username, notes: releaseReason || current.notes } },
-    { new: true, session }
+    { returnDocument: "after", session }
   );
   if (!released) throw new RouteError(400, "Batch is not in quarantine", "INVALID_RELEASE_STATUS");
 

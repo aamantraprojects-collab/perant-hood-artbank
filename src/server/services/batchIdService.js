@@ -11,10 +11,10 @@ async function nextBatchId(collectionDate) {
   await IdSequence.init();
   let sequence;
   try {
-    sequence = await IdSequence.findOneAndUpdate({ name }, { $inc: { value: 1 } }, { new: true, upsert: true, setDefaultsOnInsert: true }).lean();
+    sequence = await IdSequence.findOneAndUpdate({ name }, { $inc: { value: 1 } }, { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }).lean();
   } catch (error) {
     if (error?.code !== 11000) throw error;
-    sequence = await IdSequence.findOneAndUpdate({ name }, { $inc: { value: 1 } }, { new: true }).lean();
+    sequence = await IdSequence.findOneAndUpdate({ name }, { $inc: { value: 1 } }, { returnDocument: "after" }).lean();
     if (!sequence) throw error;
   }
   if (sequence.value > MAX_BATCH_SEQUENCE) {

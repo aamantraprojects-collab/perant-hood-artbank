@@ -219,7 +219,7 @@ router.post(
             status: "RECEIVED", dispatchedBy: req.user.username, vialIds, courierDetails: courierDetails || null, dispatchedAt: dispatchAt,
             receivedBy: "direct delivery", receivedVialIds: vialIds, receivedAt: dispatchAt
           } },
-          { new: true, session }
+          { returnDocument: "after", session }
         );
         if (!updatedOrder) throw new RouteError(400, "Order cannot be dispatched in current status", "INVALID_ORDER_STATUS");
 
@@ -298,7 +298,7 @@ router.post(
         const updatedOrder = await Order.findOneAndUpdate(
           { _id: currentOrder._id, status: "DISPATCHED", hospitalId: currentOrder.hospitalId, centreId: currentOrder.centreId },
           { $set: { status: "RECEIVED", receivedBy: req.user.username, receivedVialIds: vialIds, receivedAt } },
-          { new: true, session }
+          { returnDocument: "after", session }
         );
         if (!updatedOrder) throw new RouteError(400, "Order is not in dispatched status", "INVALID_ORDER_STATUS");
         const updatedVials = await Vial.find({ vialId: { $in: vialIds } }).session(session);

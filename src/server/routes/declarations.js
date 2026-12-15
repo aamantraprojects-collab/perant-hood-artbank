@@ -28,11 +28,11 @@ async function nextDeclarationId() {
     sequence = await IdSequence.findOneAndUpdate(
       { name },
       { $inc: { value: 1 } },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
     ).lean();
   } catch (error) {
     if (error?.code !== 11000) throw error;
-    sequence = await IdSequence.findOneAndUpdate({ name }, { $inc: { value: 1 } }, { new: true }).lean();
+    sequence = await IdSequence.findOneAndUpdate({ name }, { $inc: { value: 1 } }, { returnDocument: "after" }).lean();
     if (!sequence) throw error;
   }
   return formatDeclarationId(year, sequence.value);
@@ -270,7 +270,7 @@ router.patch("/:declarationId/draft-report-details", requireAuth, allowRoles("SU
     const updated = await Declaration.findOneAndUpdate(
       { declarationId: req.params.declarationId, status: "DRAFT" },
       { $set: { "declarationData.patientAge": body.patientAge, "declarationData.sampleDate": body.sampleDate } },
-      { new: true, runValidators: true, session }
+      { returnDocument: "after", runValidators: true, session }
     );
     if (!updated) {
       const current = await Declaration.findOne({ declarationId: req.params.declarationId }).select("status").session(session).lean();
@@ -345,7 +345,7 @@ router.post(
             ...(signer2 ? { signer2Snapshot: { signerId: signer2.signerId, name: signer2.name, designation: signer2.designation, version: signer2.version, imageOriginalName: signer2.imageOriginalName } } : {}),
             status: "SUBMITTED", submittedBy: req.user.username, submittedAt
           }
-        }, { new: true, session, runValidators: true });
+        }, { returnDocument: "after", session, runValidators: true });
         if (!updated) throw new RouteError(409, "Declaration changed while submitting", "INVALID_DECLARATION_STATUS");
         await recordOperationalEvent({ actorId: String(req.user.id), role: req.user.role, event: "DECLARATION_SUBMITTED", entityId: updated.declarationId, metadata: { status: "SUBMITTED", hospitalId: updated.hospitalId, centreId: updated.centreId }, ip: req.ip, session });
         return updated;
@@ -374,7 +374,7 @@ router.post("/:declarationId/unsubmit", requireAuth, allowRoles("SUPER_ADMIN", "
     if (signature) throw new RouteError(409, "A signed declaration cannot be returned to draft", "DECLARATION_ALREADY_SIGNED");
     const updated = await Declaration.findOneAndUpdate({
       declarationId: req.params.declarationId, status: "SUBMITTED", pendingCorrectionRequestId: null, lastSignedVersion: null
-    }, { $set: { status: "DRAFT" }, $unset: { submittedAt: 1, submittedBy: 1 } }, { new: true, runValidators: true, session });
+    }, { $set: { status: "DRAFT" }, $unset: { submittedAt: 1, submittedBy: 1 } }, { returnDocument: "after", runValidators: true, session });
     if (!updated) throw new RouteError(409, "Declaration changed during unsubmit", "CORRECTION_REQUEST_CONFLICT");
     await recordOperationalEvent({ actorId: String(req.user.id), role: req.user.role, event: "DECLARATION_UNSUBMITTED", entityId: updated.declarationId, metadata: { previousStatus: "SUBMITTED", status: "DRAFT", hospitalId: updated.hospitalId, centreId: updated.centreId }, ip: req.ip, session });
     return updated;
@@ -464,7 +464,7 @@ router.put("/:declarationId/details", requireAuth, allowRoles("SUPER_ADMIN", "AR
     const updated = await Declaration.findOneAndUpdate(
       { _id: declaration._id, pendingCorrectionRequestId: null, ...editVersionFilter(baseVersion) },
       { $set: { declarationData: snapshot.declarationData, currentVersion: snapshot.version } },
-      { new: true, session, runValidators: true }
+      { returnDocument: "after", session, runValidators: true }
     );
     if (!updated) throw new RouteError(409, "The declaration changed while saving. Reload and try again.", "DECLARATION_EDIT_CONFLICT");
     await persistDeclarationVersion(snapshot, { session });

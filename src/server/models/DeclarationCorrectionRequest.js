@@ -50,16 +50,16 @@ schema.index(
 schema.index({ hospitalId: 1, centreId: 1, status: 1, requestedAt: -1 }, { name: "correction_request_hospital_queue" });
 schema.index({ status: 1, requestedAt: 1 }, { name: "correction_request_review_queue" });
 
-schema.pre("validate", function validateRequestFields(next) {
+// Mongoose 9: pre hooks no longer get next(); throwing rejects the save.
+schema.pre("validate", function validateRequestFields() {
   const paths = (this.proposedChanges || []).map(change => change.field);
-  if (new Set(paths).size !== paths.length) return next(new Error("proposedChanges cannot contain duplicate fields"));
+  if (new Set(paths).size !== paths.length) throw new Error("proposedChanges cannot contain duplicate fields");
   if (this.status === "REVISION_REQUIRED" && (!this.reviewReason || !this.reviewReason.trim())) {
-    return next(new Error("reviewReason is required when a correction is rejected"));
+    throw new Error("reviewReason is required when a correction is rejected");
   }
   if (this.status === "APPROVED" && !Number.isInteger(this.resultingVersion)) {
-    return next(new Error("resultingVersion is required for an approved correction"));
+    throw new Error("resultingVersion is required for an approved correction");
   }
-  next();
 });
 
 module.exports = mongoose.models.DeclarationCorrectionRequest || mongoose.model("DeclarationCorrectionRequest", schema);

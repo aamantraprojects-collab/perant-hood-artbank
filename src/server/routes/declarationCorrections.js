@@ -63,7 +63,7 @@ router.post("/declarations/:declarationId/correction-requests", requireAuth, all
       if (payload.baseVersion !== currentVersion) throw new RouteError(409, "Declaration version changed; reload before requesting a correction", "STALE_DECLARATION_VERSION");
 
       const claimFilter = { _id: declaration._id, hospitalId: req.user.hospitalId, centreId: req.user.centreId, status: { $in: ["SUBMITTED", "CORRECTION_REQUIRED"] }, ...effectivePointerFilter(), ...versionFilter(currentVersion) };
-      const claimed = await Declaration.findOneAndUpdate(claimFilter, { $set: { status: "SUBMITTED", pendingCorrectionRequestId: id } }, { new: true, session, runValidators: true });
+      const claimed = await Declaration.findOneAndUpdate(claimFilter, { $set: { status: "SUBMITTED", pendingCorrectionRequestId: id } }, { returnDocument: "after", session, runValidators: true });
       if (!claimed) throw new RouteError(409, "A correction is already pending or the declaration changed", "CORRECTION_REQUEST_CONFLICT");
 
       const created = await DeclarationCorrectionRequest.create([{
@@ -166,7 +166,7 @@ router.post("/declarations/:declarationId/correction-requests/:requestId/resubmi
       if (!declaration) throw new RouteError(404, "Declaration not found", "DECLARATION_NOT_FOUND");
       const currentVersion = getEffectiveDeclarationVersion(declaration);
       if (payload.baseVersion !== currentVersion || prior.baseVersion !== currentVersion) throw new RouteError(409, "Declaration version changed; reload before resubmitting", "STALE_DECLARATION_VERSION");
-      const claimed = await Declaration.findOneAndUpdate({ _id: declaration._id, hospitalId: req.user.hospitalId, centreId: req.user.centreId, status: "SUBMITTED", ...effectivePointerFilter(), ...versionFilter(currentVersion) }, { $set: { pendingCorrectionRequestId: id } }, { new: true, session, runValidators: true });
+      const claimed = await Declaration.findOneAndUpdate({ _id: declaration._id, hospitalId: req.user.hospitalId, centreId: req.user.centreId, status: "SUBMITTED", ...effectivePointerFilter(), ...versionFilter(currentVersion) }, { $set: { pendingCorrectionRequestId: id } }, { returnDocument: "after", session, runValidators: true });
       if (!claimed) throw new RouteError(409, "A correction is already pending or the declaration changed", "CORRECTION_REQUEST_CONFLICT");
       const result = await DeclarationCorrectionRequest.create([{
         requestId: id, declarationId: declaration.declarationId, hospitalId: declaration.hospitalId,
@@ -217,7 +217,7 @@ router.post("/correction-requests/:requestId/approve", requireAuth, allowRoles("
             invalidatedBy: req.user.username,
             invalidatedByCorrectionRequestId: request.requestId
           }
-        }, { new: true, session, runValidators: true });
+        }, { returnDocument: "after", session, runValidators: true });
         if (!invalidated) throw new RouteError(409, "The current signature changed during correction approval", "CORRECTION_REQUEST_CONFLICT");
         await audit(req, "DECLARATION_SIGNATURE_INVALIDATED", declaration.declarationId, request.requestId, baseVersion, undefined, session);
       }
@@ -235,11 +235,11 @@ router.post("/correction-requests/:requestId/approve", requireAuth, allowRoles("
       const updatedDeclaration = await Declaration.findOneAndUpdate(declarationFilter, {
         $set: { declarationData: snapshot.declarationData, currentVersion: nextVersion },
         $unset: { pendingCorrectionRequestId: 1 }
-      }, { new: true, session, runValidators: true });
+      }, { returnDocument: "after", session, runValidators: true });
       if (!updatedDeclaration) throw new RouteError(409, "Declaration changed during approval", "CORRECTION_REQUEST_CONFLICT");
       const approved = await DeclarationCorrectionRequest.findOneAndUpdate({ _id: request._id, status: "PENDING_REVIEW", baseVersion }, {
         $set: { status: "APPROVED", reviewedBy: req.user.username, reviewedAt: new Date(), resultingVersion: nextVersion }
-      }, { new: true, session, runValidators: true });
+      }, { returnDocument: "after", session, runValidators: true });
       if (!approved) throw new RouteError(409, "Correction request changed during approval", "CORRECTION_REQUEST_CONFLICT");
       await persistDeclarationVersion(snapshot, { session });
       await audit(req, "DECLARATION_CORRECTION_APPROVED", declaration.declarationId, request.requestId, baseVersion, nextVersion, session);
@@ -261,11 +261,11 @@ router.post("/correction-requests/:requestId/reject", requireAuth, allowRoles("S
       if (!request) throw new RouteError(409, "Correction request is no longer pending review", "CORRECTION_REQUEST_NOT_PENDING");
       const rejected = await DeclarationCorrectionRequest.findOneAndUpdate({ _id: request._id, status: "PENDING_REVIEW", baseVersion: request.baseVersion }, {
         $set: { status: "REVISION_REQUIRED", reviewedBy: req.user.username, reviewedAt: new Date(), reviewReason: reason }
-      }, { new: true, session, runValidators: true });
+      }, { returnDocument: "after", session, runValidators: true });
       if (!rejected) throw new RouteError(409, "Correction request changed during review", "CORRECTION_REQUEST_CONFLICT");
       const cleared = await Declaration.findOneAndUpdate({ declarationId: request.declarationId, hospitalId: request.hospitalId, centreId: request.centreId, status: "SUBMITTED", pendingCorrectionRequestId: request.requestId }, {
         $unset: { pendingCorrectionRequestId: 1 }
-      }, { new: true, session });
+      }, { returnDocument: "after", session });
       if (!cleared) throw new RouteError(409, "Declaration no longer matches the pending correction request", "CORRECTION_REQUEST_CONFLICT");
       await audit(req, "DECLARATION_CORRECTION_REJECTED", request.declarationId, request.requestId, request.baseVersion, undefined, session);
       return { requestId: rejected.requestId, declarationId: rejected.declarationId, status: rejected.status, reviewedAt: rejected.reviewedAt, reviewReason: rejected.reviewReason };

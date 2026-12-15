@@ -58,7 +58,7 @@ router.post("/", requireAuth, allowRoles("HOSPITAL_USER"), async (req, res) => {
       const claimed = await DeclarationModel.findOneAndUpdate({
         _id: declaration._id, declarationId, hospitalId: req.user.hospitalId, centreId: req.user.centreId,
         status: "SUBMITTED", ...versionFilter(declarationVersion)
-      }, { $set: { lastSignedVersion: declarationVersion } }, { new: true, session, runValidators: true });
+      }, { $set: { lastSignedVersion: declarationVersion } }, { returnDocument: "after", session, runValidators: true });
       if (!claimed) throw new RouteError(409, "Declaration changed while signing; reload and try again", "STALE_DECLARATION_VERSION");
 
       const docs = await SignatureModel.create([{

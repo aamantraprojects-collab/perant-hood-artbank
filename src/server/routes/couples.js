@@ -18,11 +18,11 @@ async function nextCoupleId() {
     sequence = await IdSequence.findOneAndUpdate(
       { name },
       { $inc: { value: 1 } },
-      { new: true, upsert: true, setDefaultsOnInsert: true }
+      { returnDocument: "after", upsert: true, setDefaultsOnInsert: true }
     ).lean();
   } catch (error) {
     if (error?.code !== 11000) throw error;
-    sequence = await IdSequence.findOneAndUpdate({ name }, { $inc: { value: 1 } }, { new: true }).lean();
+    sequence = await IdSequence.findOneAndUpdate({ name }, { $inc: { value: 1 } }, { returnDocument: "after" }).lean();
     if (!sequence) throw error;
   }
   return formatCoupleId(year, sequence.value);

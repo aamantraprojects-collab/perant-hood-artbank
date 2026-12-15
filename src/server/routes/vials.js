@@ -128,7 +128,7 @@ router.patch("/:vialId/status",requireAuth,allowRoles("SUPER_ADMIN","ART_BANK_AD
       const changed=await Vial.findOneAndUpdate(
         {vialId:req.params.vialId,status:previousStatus},
         {$set:{status},$push:{statusHistory:{status,at:changedAt,user:req.user.username}}},
-        {new:true,runValidators:true,session}
+        {returnDocument: "after",runValidators:true,session}
       );
       if(!changed)throw new RouteError(409,`Invalid vial transition: ${previousStatus} to ${status}`,"INVALID_VIAL_TRANSITION");
       await recordOperationalEvent({actorId:String(req.user.id),role:req.user.role,event:"VIAL_STATUS_CHANGED",entityId:changed.vialId,metadata:{previousStatus,status},ip:req.ip,session});

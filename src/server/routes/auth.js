@@ -125,7 +125,7 @@ router.post("/login", async (req, res) => {
 
       if (user) {
         // Count the failure atomically; the third one in a row locks the account.
-        const counted = await User.findOneAndUpdate({ _id: user._id }, { $inc: { failedLoginAttempts: 1 } }, { new: true }).lean();
+        const counted = await User.findOneAndUpdate({ _id: user._id }, { $inc: { failedLoginAttempts: 1 } }, { returnDocument: "after" }).lean();
         if (counted.failedLoginAttempts >= MAX_FAILED_LOGINS) {
           const lockedUntil = new Date(Date.now() + LOCK_MINUTES * 60 * 1000);
           await User.updateOne({ _id: user._id }, { $set: { lockedUntil, failedLoginAttempts: 0 } });

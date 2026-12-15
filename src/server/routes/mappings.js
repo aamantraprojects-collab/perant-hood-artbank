@@ -96,7 +96,7 @@ router.post(
               }
             }
           }],
-          { session }
+          { session, updatePipeline: true }
         );
         if (vialClaim.matchedCount !== 1) throw new RouteError(400, `Vial cannot be mapped in current status: ${currentVial.status}`, "VIAL_NOT_MAPPABLE");
 
@@ -161,7 +161,7 @@ router.post("/donor", requireAuth, allowRoles("HOSPITAL_USER"), async (req, res)
           { $cond: [{ $isArray: "$statusHistory" }, "$statusHistory", []] },
           [{ status: "MAPPED_USED", at: mappedAt, by: req.user.username, coupleId: couple.coupleId }]
         ] } } }],
-        { session }
+        { session, updatePipeline: true }
       );
       if (vialClaim.modifiedCount !== vialIds.length) throw new RouteError(409, "Some of this donor's vials changed while mapping. Reload and try again.", "VIAL_NOT_MAPPABLE");
       await Couple.updateOne({ _id: couple._id }, { $addToSet: { mappedVialIds: { $each: vialIds } }, $set: { status: "ACTIVE" } }, { session });
