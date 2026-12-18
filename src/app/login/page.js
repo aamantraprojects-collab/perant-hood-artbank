@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useSession } from "@/components/SessionProvider";
 import { Icon } from "@/components/ui";
-import { apiRequest } from "@/lib/api";
+import { apiRequest, sessionIdleMinutes, takeSignOutReason } from "@/lib/api";
 
 export default function LoginPage() {
   const { user, ready, signIn } = useSession();
@@ -15,6 +15,11 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    if (takeSignOutReason() === "idle") setNotice(`You were signed out after ${sessionIdleMinutes()} minutes without activity. Please sign in again.`);
+  }, []);
 
   useEffect(() => {
     if (ready && user) router.replace("/dashboard");
@@ -33,7 +38,7 @@ export default function LoginPage() {
         if (loginError.status !== 409 || loginError.code !== "ACTIVE_SESSION" || !window.confirm(`${loginError.message}\n\nReplace the active hospital session?`)) throw loginError;
         result = await apiRequest("/auth/login", { method: "POST", body: { ...credentials, confirmReplaceSession: true } });
       }
-      signIn(result.data.token, result.data.user);
+      signIn(result.data.token, result.data.user, result.data.idleMinutes);
       router.replace("/dashboard");
     } catch (loginError) {
       setError(loginError.message);
@@ -78,7 +83,7 @@ export default function LoginPage() {
               </div>
             </div>
             <div className="login-forgot-row"><Link className="login-link" href="/forgot-password">Forgot password?</Link></div>
-            <div aria-live="polite">{error && <div className="alert alert-danger">{error}</div>}</div>
+            <div aria-live="polite">{error ? <div className="alert alert-danger">{error}</div> : notice && <div className="alert alert-info">{notice}</div>}</div>
             <button className="btn btn-primary login-submit" disabled={busy}>
               {busy ? "Signing in..." : <><span>Sign in</span><Icon name="arrow-right" /></>}
             </button>

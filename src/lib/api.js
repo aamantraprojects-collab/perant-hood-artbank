@@ -1,6 +1,27 @@
 const TOKEN_KEY = "pb_api_token";
 const USER_KEY = "pb_api_user";
 export const SESSION_CLEARED_EVENT = "pb:session-cleared";
+const IDLE_MINUTES_KEY = "pb_idle_minutes";
+const SIGNOUT_REASON_KEY = "pb_signout_reason";
+// Shared by all tabs, so working in one tab keeps the others signed in.
+export const LAST_ACTIVITY_KEY = "pb_last_activity";
+let lastServerContact = 0;
+
+export const lastServerContactAt = () => lastServerContact;
+export function sessionIdleMinutes() {
+  const value = Number(sessionStorage.getItem(IDLE_MINUTES_KEY));
+  return Number.isInteger(value) && value > 0 ? value : 50;
+}
+export function rememberSignOutReason(reason) {
+  try { sessionStorage.setItem(SIGNOUT_REASON_KEY, reason); } catch { /* storage unavailable */ }
+}
+export function takeSignOutReason() {
+  try {
+    const reason = sessionStorage.getItem(SIGNOUT_REASON_KEY);
+    sessionStorage.removeItem(SIGNOUT_REASON_KEY);
+    return reason;
+  } catch { return null; }
+}
 
 export function readStoredSession() {
   try {
@@ -12,8 +33,10 @@ export function readStoredSession() {
   }
 }
 
-export function storeSession(token, user) {
+export function storeSession(token, user, idleMinutes) {
   sessionStorage.setItem(TOKEN_KEY, token);
+  if (idleMinutes) sessionStorage.setItem(IDLE_MINUTES_KEY, String(idleMinutes));
+  localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
   localStorage.setItem(USER_KEY, JSON.stringify(user));
 }
 
@@ -34,7 +57,12 @@ export async function apiRequest(path, { method = "GET", body, formData, respons
     body: formData || (body === undefined ? undefined : JSON.stringify(body))
   });
 
+  if (response.ok && token) lastServerContact = Date.now();
   if (response.status === 401 && token) {
+    if (response.headers.get("content-type")?.includes("json")) {
+      const detail = await response.clone().json().catch(() => ({}));
+      if (detail.errorCode === "SESSION_IDLE_TIMEOUT") rememberSignOutReason("idle");
+    }
     clearStoredSession();
     window.dispatchEvent(new Event(SESSION_CLEARED_EVENT));
   }

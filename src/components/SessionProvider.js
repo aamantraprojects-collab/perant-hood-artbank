@@ -19,14 +19,14 @@ export function SessionProvider({ children }) {
     return () => window.removeEventListener(SESSION_CLEARED_EVENT, onCleared);
   }, []);
 
-  const signIn = useCallback((token, account) => {
-    storeSession(token, account);
+  const signIn = useCallback((token, account, idleMinutes) => {
+    storeSession(token, account, idleMinutes);
     setUser(account);
   }, []);
 
   // The session stays open if the server could not revoke it, so the user can retry.
-  const signOut = useCallback(async () => {
-    await apiRequest("/auth/logout", { method: "POST", body: {} });
+  const signOut = useCallback(async reason => {
+    await apiRequest("/auth/logout", { method: "POST", body: reason ? { reason } : {} });
     clearStoredSession();
     setUser(null);
   }, []);

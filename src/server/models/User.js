@@ -52,6 +52,9 @@ const schema=new mongoose.Schema({
 
   lastLoginAt:Date,
 
+  // Last request from the signed-in session; used to sign out after inactivity (services/sessionIdle.js).
+  lastActivityAt:Date,
+
   // Login lockout: 3 wrong passwords in a row lock the account for a while.
   failedLoginAttempts:{type:Number,default:0},
   lockedUntil:Date,

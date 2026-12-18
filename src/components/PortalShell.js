@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useSession } from "./SessionProvider";
 import { Icon } from "./ui";
 import { ChangePasswordModal } from "@/components/ChangePasswordModal";
+import { IdleTimeout } from "@/components/IdleTimeout";
 import { roleLabel } from "@/lib/format";
 
 const ADMIN_NAV = [
@@ -91,6 +92,7 @@ export function PortalShell({ children }) {
           {children}
         </div>
         {changingPassword && <ChangePasswordModal onClose={() => setChangingPassword(false)} />}
+        <IdleTimeout />
       </main>
     </div>
   );

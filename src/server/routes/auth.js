@@ -12,6 +12,7 @@ const { requireAuth } = require("../middleware/auth");
 const { passwordProblem } = require("../services/passwordPolicy");
 const mail = require("../services/mailService");
 const { normalizeEmail, requestPasswordReset, resetPassword } = require("../services/passwordResetService");
+const { idleMinutes } = require("../services/sessionIdle");
 
 const MAX_FAILED_LOGINS = 3;
 const LOCK_MINUTES = 15;
@@ -31,8 +32,9 @@ router.post("/logout", requireAuth, async (req, res) => {
       }, { session });
 
       if (result.modifiedCount !== 1) return false;
+      // The browser sends reason "idle" when it signs the user out after inactivity.
       await recordOperationalEvent({
-        actorId: String(req.user.id), role: req.user.role, event: "LOGOUT_SUCCESS",
+        actorId: String(req.user.id), role: req.user.role, event: req.body?.reason === "idle" ? "SESSION_TIMED_OUT" : "LOGOUT_SUCCESS",
         entityId: String(req.user.id), ip: req.ip, session
       });
       return true;
@@ -44,6 +46,9 @@ router.post("/logout", requireAuth, async (req, res) => {
     return res.status(500).json({ success: false, message: publicErrorMessage(error, "Logout failed"), errorCode: "LOGOUT_ERROR" });
   }
 });
+
+// The browser reports user activity (mouse, keyboard, touch) about once a minute; requireAuth records it.
+router.post("/activity", requireAuth, (req, res) => res.json({ success: true, data: { idleMinutes: idleMinutes() } }));
 
 // Forgot password: email a one-time reset link. The reply is the same whether or not an
 // account uses the address, so this form cannot be used to discover accounts.
@@ -161,6 +166,7 @@ router.post("/login", async (req, res) => {
       if (typeof current.sessionVersion !== "number" || current.sessionVersion < 1) current.sessionVersion = 1;
       current.activeSessionId = sessionId;
       current.lastLoginAt = loginAt;
+      current.lastActivityAt = loginAt;
       current.failedLoginAttempts = 0;
       current.lockedUntil = undefined;
       await current.save({ session });
@@ -197,6 +203,7 @@ router.post("/login", async (req, res) => {
       success: true,
       data: {
         token,
+        idleMinutes: idleMinutes(),
         user: {
           username: authenticatedUser.username,
           name: authenticatedUser.name,

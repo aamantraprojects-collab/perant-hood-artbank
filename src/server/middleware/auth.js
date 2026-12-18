@@ -1,5 +1,7 @@
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
+const { recordOperationalEvent } = require("../services/operationalAuditService");
+const { idleMinutes, serverIdleLimitMs, ACTIVITY_WRITE_MS } = require("../services/sessionIdle");
 
 function sessionVersionMatches(tokenVersion, storedVersion) {
   const currentVersion = Number.isInteger(storedVersion) && storedVersion >= 1 ? storedVersion : 1;
@@ -55,6 +57,28 @@ async function requireAuth(req, res, next) {
         message: "This session has been revoked",
         errorCode: "SESSION_REVOKED"
       });
+    }
+
+    // Sign out after inactivity: cancel every session of this account (same as Logout) and refuse the request.
+    const now = Date.now();
+    const lastActivity = user.lastActivityAt ? user.lastActivityAt.getTime() : null;
+    if (lastActivity !== null && now - lastActivity > serverIdleLimitMs()) {
+      const expired = await User.updateOne(
+        { _id: user._id, sessionVersion: user.sessionVersion, lastActivityAt: user.lastActivityAt },
+        { $unset: { activeSessionId: 1 }, $inc: { sessionVersion: 1 } }
+      );
+      if (expired.modifiedCount === 1) {
+        await recordOperationalEvent({ actorId: String(user._id), role: user.role, event: "SESSION_TIMED_OUT", entityId: String(user._id), ip: req.ip })
+          .catch(error => console.error("Could not record session timeout", error.message));
+      }
+      return res.status(401).json({
+        success: false,
+        message: `You were signed out after ${idleMinutes()} minutes without activity. Please sign in again.`,
+        errorCode: "SESSION_IDLE_TIMEOUT"
+      });
+    }
+    if (lastActivity === null || now - lastActivity > ACTIVITY_WRITE_MS) {
+      await User.updateOne({ _id: user._id, sessionVersion: user.sessionVersion }, { $set: { lastActivityAt: new Date(now) } });
     }
 
     req.user = decoded;

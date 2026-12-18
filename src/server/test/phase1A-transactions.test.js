@@ -2359,3 +2359,53 @@ test("Super Admin can delete only accounts that were never used", async () => {
   assert.equal((await remove(String(hospital._id))).status, 200);
   assert.equal((await remove(ceo.id)).status, 200, "a CEO with no linked hospitals can be deleted");
 });
+
+test("sessions end after 50 minutes without activity", async () => {
+  const username = `phase1a-idle-${runId}`;
+  const created = await request("/api/users", superAdminToken, "POST", { username, password: "First-pass-12345", name: "Idle Check", role: "ART_BANK_STAFF" });
+  assert.equal(created.status, 201, JSON.stringify(created.body));
+  const userId = created.body.data._id;
+  tracked.users.push(userId);
+  const signIn = async () => {
+    const login = await request("/api/auth/login", "", "POST", { username, password: "First-pass-12345" });
+    assert.equal(login.status, 200, JSON.stringify(login.body));
+    assert.equal(login.body.data.idleMinutes, 50);
+    return login.body.data.token;
+  };
+  const minutesAgo = minutes => new Date(Date.now() - minutes * 60 * 1000);
+
+  let token = await signIn();
+  const atLogin = await User.findById(userId).select("lastActivityAt lastLoginAt").lean();
+  assert.equal(atLogin.lastActivityAt.getTime(), atLogin.lastLoginAt.getTime(), "signing in counts as activity");
+
+  // 49 minutes idle: still signed in, and the request counts as new activity.
+  await User.updateOne({ _id: userId }, { $set: { lastActivityAt: minutesAgo(49) } });
+  assert.equal((await request("/api/auth/activity", token, "POST", {})).status, 200);
+  const refreshed = await User.findById(userId).select("lastActivityAt").lean();
+  assert.ok(Date.now() - refreshed.lastActivityAt.getTime() < 10000, "activity is recorded");
+
+  // Requests within 30 seconds of the last record do not write again.
+  const stamp = minutesAgo(0.2);
+  await User.updateOne({ _id: userId }, { $set: { lastActivityAt: stamp } });
+  assert.equal((await request("/api/batches", token)).status, 200);
+  assert.equal((await User.findById(userId).select("lastActivityAt").lean()).lastActivityAt.getTime(), stamp.getTime());
+
+  // Past the limit: refused with a clear reason, recorded once, and the session cannot be reused.
+  await User.updateOne({ _id: userId }, { $set: { lastActivityAt: minutesAgo(53) } });
+  const idle = await request("/api/batches", token);
+  assert.equal(idle.status, 401);
+  assert.equal(idle.body.errorCode, "SESSION_IDLE_TIMEOUT");
+  assert.match(idle.body.message, /50 minutes/);
+  const again = await request("/api/batches", token);
+  assert.equal(again.status, 401);
+  assert.equal(again.body.errorCode, "SESSION_REVOKED", "the old session stays closed");
+  assert.equal(await AuditLog.countDocuments({ action: "SESSION_TIMED_OUT", userId: String(userId) }), 1);
+
+  // Signing in again works, and a browser sign-out for inactivity is recorded as a timeout.
+  token = await signIn();
+  assert.equal((await request("/api/batches", token)).status, 200);
+  const out = await request("/api/auth/logout", token, "POST", { reason: "idle" });
+  assert.equal(out.status, 200, JSON.stringify(out.body));
+  assert.equal(await AuditLog.countDocuments({ action: "SESSION_TIMED_OUT", userId: String(userId) }), 2);
+  assert.equal((await request("/api/batches", token)).status, 401);
+});
